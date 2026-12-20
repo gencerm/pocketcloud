@@ -3,3 +3,4 @@ __pycache__/
 data/
 test.txt
 .DS_Store
+certs/

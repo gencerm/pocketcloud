@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pocketcloud-config
+  namespace: pocketcloud
+data:
+  PC_DATA_DIR: /data
+  PC_VERSION: v1

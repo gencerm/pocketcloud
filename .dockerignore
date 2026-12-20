@@ -1,0 +1,8 @@
+.venv/
+data/
+.git/
+__pycache__/
+test.txt
+certs/
+k8s/
+*.md
