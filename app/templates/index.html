@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>pocketcloud</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { padding: 6px; border-bottom: 1px solid #ddd; text-align: left; }
+    footer { margin-top: 32px; color: #777; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <h1>☁️ pocketcloud</h1>
+  <p>Hello, {{ user }}!</p>
+
+  <form action="/api/files" method="post" enctype="multipart/form-data">
+    <input type="file" name="file" required>
+    <button type="submit">Upload</button>
+  </form>
+
+  <h2>Files</h2>
+  <table>
+    <tr><th>Name</th><th>Size (bytes)</th></tr>
+    {% for f in files %}
+    <tr><td><a href="/api/files/{{ f.name }}">{{ f.name }}</a></td><td>{{ f.size }}</td></tr>
+    {% else %}
+    <tr><td colspan="2">No files yet.</td></tr>
+    {% endfor %}
+  </table>
+
+  <footer>version {{ version }} · served by pod <b>{{ pod }}</b></footer>
+</body>
+</html>
