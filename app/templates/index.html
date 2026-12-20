@@ -2,33 +2,446 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>pocketcloud</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
-    table { width: 100%; border-collapse: collapse; }
-    td, th { padding: 6px; border-bottom: 1px solid #ddd; text-align: left; }
-    footer { margin-top: 32px; color: #777; font-size: 0.9em; }
+    :root {
+      --brand: #42B0D5;
+      --brand-press: #2E97BC;
+      --navy: #00243D;
+      --navy-2: #0A3350;
+      --white: #FFFFFF;
+      --gray-1: #F7F8FA;
+      --gray-2: #F0F2F5;
+      --line: #E1E4E8;
+      --ink: #141414;
+      --slate: #5C6670;
+      --ok: #00875A;
+      --alert: #D9381E;
+      --pending: #F5A623;
+      --r-sm: 4px;
+      --r-md: 6px;
+      --font: "Inter", "Plus Jakarta Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink);
+      background: var(--gray-1);
+    }
+    a { color: inherit; }
+    svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .micro { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .num { font-variant-numeric: tabular-nums; }
+    :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+    /* Top bar */
+    .topbar { background: var(--navy); color: var(--white); border-bottom: 1px solid var(--navy-2); }
+    .topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -0.02em; text-decoration: none; }
+    .brand svg.i { width: 26px; height: 26px; color: var(--brand); }
+    .session { display: flex; align-items: center; gap: 20px; font-size: 13px; color: #B8C7D3; }
+    .session b { color: var(--white); font-weight: 600; }
+    .session span { display: inline-flex; align-items: center; gap: 6px; }
+    .session svg.i { width: 16px; height: 16px; }
+
+    /* Hero */
+    .hero { background: var(--navy); color: var(--white); padding: 56px 0 120px; }
+    .hero h1 { margin: 0; font-size: clamp(40px, 6vw, 64px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; }
+    .hero .sub { margin: 14px 0 0; color: #B8C7D3; font-size: 15px; max-width: 60ch; }
+    .hero .lead { margin: 28px 0 0; font-size: 18px; max-width: 52ch; color: var(--white); }
+
+    /* Widget */
+    .widget { margin-top: -84px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md); }
+    .tabs { display: flex; border-bottom: 1px solid var(--line); }
+    .tab {
+      appearance: none; background: none; border: 0; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 18px 24px; color: var(--slate); font: inherit;
+      border-bottom: 3px solid transparent; margin-bottom: -1px;
+    }
+    .tab svg.i { width: 18px; height: 18px; }
+    .tab:hover { color: var(--ink); }
+    .tab[aria-selected="true"] { color: var(--navy); border-bottom-color: var(--brand); }
+    .panel { padding: 28px 24px 24px; }
+    .panel[hidden] { display: none; }
+    .panel h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .panel .hint { margin: 0 0 20px; color: var(--slate); font-size: 14px; }
+
+    .row { display: flex; gap: 12px; align-items: stretch; }
+    .drop {
+      position: relative; flex: 1; min-width: 0;
+      display: flex; align-items: center; gap: 12px;
+      height: 52px; padding: 0 16px;
+      border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--gray-1);
+      color: var(--slate); cursor: pointer;
+    }
+    .drop:hover, .drop.over { border-color: var(--brand); background: #EEF8FC; }
+    .drop:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .drop .fname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drop.has-file { color: var(--ink); background: var(--white); }
+    .btn {
+      appearance: none; border: 1px solid transparent; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 52px; padding: 0 28px; border-radius: var(--r-sm);
+      font: inherit; font-weight: 600; white-space: nowrap;
+    }
+    .btn-primary { background: var(--brand); color: var(--navy); }
+    .btn-primary:hover { background: var(--brand-press); color: var(--white); }
+    .btn-primary:disabled { background: var(--gray-2); color: var(--slate); cursor: not-allowed; }
+    .search {
+      flex: 1; height: 52px; padding: 0 16px 0 44px; font: inherit; color: var(--ink);
+      border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--gray-1);
+    }
+    .search:focus { background: var(--white); border-color: var(--brand); outline: none; }
+    .search-wrap { position: relative; flex: 1; display: flex; }
+    .search-wrap svg.i { position: absolute; left: 14px; top: 16px; color: var(--slate); }
+
+    /* Timeline */
+    .route { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+    .route li { position: relative; padding-top: 22px; color: var(--slate); }
+    .route li::before { content: ""; position: absolute; top: 6px; left: 0; right: 0; height: 2px; background: var(--line); }
+    .route li::after {
+      content: ""; position: absolute; top: 0; left: 0;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--white); border: 2px solid var(--line);
+    }
+    .route li:last-child::before { right: auto; width: 0; }
+    .route li .micro { display: block; color: inherit; }
+    .route li .desc { display: block; font-size: 13px; margin-top: 2px; padding-right: 12px; }
+    .route li.done { color: var(--ink); }
+    .route li.done::before { background: var(--navy); }
+    .route li.done::after { background: var(--navy); border-color: var(--navy); }
+    .route li.now { color: var(--ink); }
+    .route li.now::after { border-color: var(--brand); background: var(--brand); box-shadow: 0 0 0 4px #D6EFF7; }
+
+    /* Node facts */
+    .facts { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: var(--r-sm); margin: 0; }
+    .facts div { padding: 16px 20px; border-right: 1px solid var(--line); }
+    .facts div:last-child { border-right: 0; }
+    .facts dt { color: var(--slate); }
+    .facts dd { margin: 4px 0 0; font-size: 18px; font-weight: 600; word-break: break-all; }
+
+    /* Manifest */
+    .manifest { margin: 40px 0 56px; }
+    .manifest-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .manifest-head h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    .manifest-head p { margin: 0; color: var(--slate); font-size: 14px; }
+    .table-box { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 640px; }
+    thead th { background: var(--gray-2); color: var(--slate); text-align: left; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+    thead th.r, td.r { text-align: right; }
+    tbody td { padding: 14px 20px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: var(--gray-1); }
+    .file { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .file svg.i { color: var(--navy); }
+    .file a { font-weight: 600; text-decoration: none; word-break: break-all; }
+    .file a:hover { color: var(--brand-press); text-decoration: underline; }
+    .ext { display: inline-block; min-width: 48px; padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--gray-1); color: var(--slate); text-align: center; }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font-size: 13px; font-weight: 600; }
+    .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .status.deleting { color: var(--pending); }
+    .actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .icon-btn {
+      appearance: none; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 12px; border-radius: var(--r-sm);
+      border: 1px solid var(--line); background: var(--white); color: var(--navy);
+      font: inherit; font-size: 13px; font-weight: 600;
+    }
+    .icon-btn svg.i { width: 16px; height: 16px; }
+    .icon-btn:hover { border-color: var(--navy); }
+    .icon-btn.danger { color: var(--alert); }
+    .icon-btn.danger:hover { border-color: var(--alert); }
+    .icon-btn.danger.armed { background: var(--alert); border-color: var(--alert); color: var(--white); }
+    .empty { padding: 48px 20px; text-align: center; color: var(--slate); }
+    .empty strong { display: block; color: var(--ink); font-size: 17px; margin-bottom: 4px; }
+    .empty svg.i { width: 40px; height: 40px; color: var(--brand); margin-bottom: 12px; stroke-width: 1.25; }
+    .no-match td { text-align: center; color: var(--slate); padding: 28px 20px; }
+    .notice { margin: 12px 0 0; color: var(--alert); font-size: 14px; min-height: 1.5em; }
+
+    /* Footer */
+    footer { background: var(--navy); color: #B8C7D3; font-size: 13px; }
+    footer .wrap { display: flex; justify-content: space-between; gap: 16px; padding-top: 22px; padding-bottom: 22px; flex-wrap: wrap; }
+    footer b { color: var(--white); font-weight: 600; }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+
+    @media (max-width: 720px) {
+      .wrap { padding: 0 16px; }
+      .session .pod-chip { display: none; }
+      .hero { padding: 40px 0 108px; }
+      .tab { padding: 16px 14px; flex: 1; justify-content: center; }
+      .tab .tab-label-long { display: none; }
+      .row { flex-direction: column; }
+      .btn { width: 100%; }
+      .route { grid-template-columns: repeat(2, 1fr); row-gap: 20px; }
+      .route li:nth-child(2)::before { right: auto; width: 0; }
+      .facts { grid-template-columns: 1fr; }
+      .facts div { border-right: 0; border-bottom: 1px solid var(--line); }
+      .facts div:last-child { border-bottom: 0; }
+      .manifest-head { flex-direction: column; gap: 4px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .route li::after, .route li::before { transition: background-color .25s ease, border-color .25s ease; }
+    }
   </style>
 </head>
 <body>
-  <h1>☁️ pocketcloud</h1>
-  <p>Hello, {{ user }}!</p>
+  <!-- Thin-stroke icon set -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-ship" viewBox="0 0 24 24"><path d="M3 15.5l1.6 4h14.8l1.6-4H3z"/><path d="M6 15.5V11h12v4.5"/><path d="M9 11V7h6v4"/><path d="M12 7V4"/><path d="M2 21.5c1.5 0 1.5-.8 3-.8s1.5.8 3 .8 1.5-.8 3-.8 1.5.8 3 .8 1.5-.8 3-.8 1.5.8 3 .8"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="1"/><path d="M6.5 9v6M10 9v6M13.5 9v6M17 9v6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></symbol>
+    <symbol id="i-crane" viewBox="0 0 24 24"><path d="M5 21V4h2v17"/><path d="M3 21h8"/><path d="M7 5h13l-2 3H7"/><path d="M16 8v4"/><rect x="13.5" y="12" width="5" height="4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5.5M14 11v5.5"/></symbol>
+  </svg>
 
-  <form action="/api/files" method="post" enctype="multipart/form-data">
-    <input type="file" name="file" required>
-    <button type="submit">Upload</button>
-  </form>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="/"><svg class="i"><use href="#i-ship"/></svg>pocketcloud</a>
+      <div class="session">
+        <span class="pod-chip"><svg class="i"><use href="#i-pin"/></svg>Pod <b class="num">{{ pod }}</b></span>
+        <span><svg class="i"><use href="#i-user"/></svg>Signed in as <b>{{ user }}</b></span>
+      </div>
+    </div>
+  </header>
 
-  <h2>Files</h2>
-  <table>
-    <tr><th>Name</th><th>Size (bytes)</th></tr>
-    {% for f in files %}
-    <tr><td><a href="/api/files/{{ f.name }}">{{ f.name }}</a></td><td>{{ f.size }}</td></tr>
-    {% else %}
-    <tr><td colspan="2">No files yet.</td></tr>
-    {% endfor %}
-  </table>
+  <section class="hero">
+    <div class="wrap">
+      <h1>pocketcloud</h1>
+      <p class="sub">CENG 555 · Cloud Computing<br>Mehmet Gencer</p>
+      <p class="lead">Ship files into storage, find them in the manifest, and take them back out whenever you need them.</p>
+    </div>
+  </section>
 
-  <footer>version {{ version }} · served by pod <b>{{ pod }}</b></footer>
+  <main class="wrap">
+    <section class="widget" aria-label="File actions">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-upload" aria-controls="panel-upload" aria-selected="true">
+          <svg class="i"><use href="#i-upload"/></svg><span class="micro">Upload<span class="tab-label-long"> a file</span></span>
+        </button>
+        <button class="tab" role="tab" id="tab-find" aria-controls="panel-find" aria-selected="false" tabindex="-1">
+          <svg class="i"><use href="#i-search"/></svg><span class="micro">Find<span class="tab-label-long"> a file</span></span>
+        </button>
+        <button class="tab" role="tab" id="tab-node" aria-controls="panel-node" aria-selected="false" tabindex="-1">
+          <svg class="i"><use href="#i-crane"/></svg><span class="micro">Node</span>
+        </button>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-upload" aria-labelledby="tab-upload">
+        <h2>Upload a file</h2>
+        <p class="hint">Choose a file or drop it here. A file with the same name is replaced.</p>
+        <form id="upload-form" action="/api/files" method="post" enctype="multipart/form-data">
+          <div class="row">
+            <label class="drop" id="drop">
+              <svg class="i"><use href="#i-box"/></svg>
+              <span class="fname" id="fname">No file chosen</span>
+              <input type="file" name="file" id="file-input" required>
+            </label>
+            <button class="btn btn-primary" type="submit" id="upload-btn">
+              <svg class="i"><use href="#i-upload"/></svg>Upload file
+            </button>
+          </div>
+        </form>
+        <ol class="route" id="route" aria-label="Upload progress">
+          <li data-step="select"><span class="micro">Select</span><span class="desc">Choose a file from your device</span></li>
+          <li data-step="send"><span class="micro">Send</span><span class="desc">Transfer to the pod</span></li>
+          <li data-step="store"><span class="micro">Store</span><span class="desc">Write to the data volume</span></li>
+          <li data-step="list"><span class="micro">Listed</span><span class="desc">Ready in the manifest</span></li>
+        </ol>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-find" aria-labelledby="tab-find" hidden>
+        <h2>Find a file</h2>
+        <p class="hint">Filter the manifest by file name.</p>
+        <div class="row">
+          <div class="search-wrap">
+            <svg class="i"><use href="#i-search"/></svg>
+            <label class="sr-only" for="q">File name</label>
+            <input class="search" id="q" type="search" placeholder="e.g. report.pdf" autocomplete="off">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-node" aria-labelledby="tab-node" hidden>
+        <h2>Serving node</h2>
+        <p class="hint">The pod that answered this request. Reload to see whether another replica picks it up.</p>
+        <dl class="facts">
+          <div><dt class="micro">Pod</dt><dd class="num">{{ pod }}</dd></div>
+          <div><dt class="micro">Version</dt><dd class="num">{{ version }}</dd></div>
+          <div><dt class="micro">Files stored</dt><dd class="num">{{ files|length }}</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="manifest" aria-labelledby="manifest-title">
+      <div class="manifest-head">
+        <h2 id="manifest-title">Manifest</h2>
+        <p class="num">{{ files|length }} {{ "file" if files|length == 1 else "files" }} · {{ files|sum(attribute="size")|filesizeformat }} total</p>
+      </div>
+      <div class="table-box">
+        {% if files %}
+        <table>
+          <thead>
+            <tr>
+              <th class="micro" scope="col">File</th>
+              <th class="micro" scope="col">Type</th>
+              <th class="micro r" scope="col">Size</th>
+              <th class="micro" scope="col">Status</th>
+              <th class="micro r" scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows">
+            {% for f in files %}
+            {% set ext = f.name.rsplit(".", 1)[1] if "." in f.name else "" %}
+            <tr data-name="{{ f.name }}">
+              <td><div class="file"><svg class="i"><use href="#i-box"/></svg><a href="/api/files/{{ f.name|urlencode }}">{{ f.name }}</a></div></td>
+              <td><span class="ext micro">{{ ext or "file" }}</span></td>
+              <td class="r num" title="{{ f.size }} bytes">{{ f.size|filesizeformat }}</td>
+              <td><span class="status">Stored</span></td>
+              <td class="r">
+                <div class="actions">
+                  <a class="icon-btn" href="/api/files/{{ f.name|urlencode }}" download aria-label="Download {{ f.name }}"><svg class="i"><use href="#i-download"/></svg>Download</a>
+                  <button class="icon-btn danger" type="button" data-delete="{{ f.name }}" aria-label="Delete {{ f.name }}"><svg class="i"><use href="#i-trash"/></svg><span>Delete</span></button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+            <tr class="no-match" id="no-match" hidden><td colspan="5">No file names match this filter.</td></tr>
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty">
+          <svg class="i"><use href="#i-ship"/></svg>
+          <strong>No files yet</strong>
+          Upload your first file above and it will appear here.
+        </div>
+        {% endif %}
+      </div>
+      <p class="notice" id="notice" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>pocketcloud <b class="num">{{ version }}</b></span>
+      <span>Served by pod <b class="num">{{ pod }}</b></span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Tabs
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+      function select(tab) {
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.setAttribute('aria-selected', on);
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+        });
+        if (tab.id === 'tab-find') document.getElementById('q').focus();
+      }
+      tabs.forEach(function (t, i) {
+        t.addEventListener('click', function () { select(t); });
+        t.addEventListener('keydown', function (e) {
+          var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (!d) return;
+          var next = tabs[(i + d + tabs.length) % tabs.length];
+          next.focus(); select(next);
+        });
+      });
+
+      // Upload timeline
+      var input = document.getElementById('file-input');
+      var drop = document.getElementById('drop');
+      var fname = document.getElementById('fname');
+      var steps = Array.prototype.slice.call(document.querySelectorAll('#route li'));
+      function stage(n) {
+        steps.forEach(function (li, i) {
+          li.classList.toggle('done', i < n);
+          li.classList.toggle('now', i === n);
+        });
+      }
+      stage(0);
+      input.addEventListener('change', function () {
+        var f = input.files[0];
+        fname.textContent = f ? f.name : 'No file chosen';
+        drop.classList.toggle('has-file', !!f);
+        stage(f ? 1 : 0);
+      });
+      ['dragenter', 'dragover'].forEach(function (ev) {
+        drop.addEventListener(ev, function () { drop.classList.add('over'); });
+      });
+      ['dragleave', 'drop'].forEach(function (ev) {
+        drop.addEventListener(ev, function () { drop.classList.remove('over'); });
+      });
+      document.getElementById('upload-form').addEventListener('submit', function () {
+        stage(2);
+        var btn = document.getElementById('upload-btn');
+        btn.disabled = true;
+        btn.lastChild.textContent = 'Uploading';
+      });
+
+      // Filter
+      var q = document.getElementById('q');
+      var rows = Array.prototype.slice.call(document.querySelectorAll('#rows tr[data-name]'));
+      var noMatch = document.getElementById('no-match');
+      q.addEventListener('input', function () {
+        var term = q.value.trim().toLowerCase(), shown = 0;
+        rows.forEach(function (r) {
+          var hit = r.dataset.name.toLowerCase().indexOf(term) !== -1;
+          r.hidden = !hit; if (hit) shown++;
+        });
+        if (noMatch) noMatch.hidden = shown !== 0 || rows.length === 0;
+      });
+
+      // Delete: first click arms the button, second click deletes
+      var notice = document.getElementById('notice');
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-delete]');
+        document.querySelectorAll('.armed').forEach(function (b) {
+          if (b !== btn) { b.classList.remove('armed'); b.querySelector('span').textContent = 'Delete'; }
+        });
+        if (!btn) return;
+        if (!btn.classList.contains('armed')) {
+          btn.classList.add('armed');
+          btn.querySelector('span').textContent = 'Confirm delete';
+          return;
+        }
+        var name = btn.dataset.delete;
+        var row = btn.closest('tr');
+        btn.disabled = true;
+        var status = row.querySelector('.status');
+        status.classList.add('deleting');
+        status.textContent = 'Deleting';
+        fetch('/api/files/' + encodeURIComponent(name), { method: 'DELETE' })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.status === 404 ? 'it no longer exists' : 'the server returned ' + res.status);
+            location.reload();
+          })
+          .catch(function (err) {
+            btn.disabled = false;
+            btn.classList.remove('armed');
+            btn.querySelector('span').textContent = 'Delete';
+            status.classList.remove('deleting');
+            status.textContent = 'Stored';
+            notice.textContent = 'Could not delete ' + name + ': ' + (err.message || 'network error') + '. Reload the page and try again.';
+          });
+      });
+    })();
+  </script>
 </body>
 </html>
