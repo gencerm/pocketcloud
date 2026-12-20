@@ -86,6 +86,26 @@
     .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
     .drop .fname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .drop.has-file { color: var(--ink); background: var(--white); }
+
+    /* Selected files, before upload */
+    .queue { margin: 12px 0 0; border: 1px solid var(--line); border-radius: var(--r-sm); }
+    .queue[hidden] { display: none; }
+    .queue-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px 8px 16px; background: var(--gray-2); border-bottom: 1px solid var(--line); color: var(--slate); font-size: 13px; }
+    .queue ul { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; }
+    .queue li { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .queue li:last-child { border-bottom: 0; }
+    .queue .q-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .queue .q-size { color: var(--slate); font-size: 13px; }
+    .queue .q-state { min-width: 76px; text-align: right; font-size: 13px; font-weight: 600; color: var(--slate); }
+    .queue li[data-state="sending"] .q-state { color: var(--brand-press); }
+    .queue li[data-state="done"] .q-state { color: var(--ok); }
+    .queue li[data-state="failed"] .q-state { color: var(--alert); }
+    .link-btn { appearance: none; background: none; border: 0; padding: 4px 6px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; color: var(--navy); border-radius: var(--r-sm); }
+    .link-btn:hover { text-decoration: underline; }
+    .x-btn { appearance: none; background: none; border: 1px solid transparent; cursor: pointer; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-sm); color: var(--slate); }
+    .x-btn:hover { color: var(--alert); border-color: var(--line); }
+    .x-btn svg.i { width: 16px; height: 16px; }
+    .queue.busy .x-btn, .queue.busy .link-btn { visibility: hidden; }
     .btn {
       appearance: none; border: 1px solid transparent; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -205,6 +225,7 @@
     <symbol id="i-crane" viewBox="0 0 24 24"><path d="M5 21V4h2v17"/><path d="M3 21h8"/><path d="M7 5h13l-2 3H7"/><path d="M16 8v4"/><rect x="13.5" y="12" width="5" height="4"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5.5M14 11v5.5"/></symbol>
   </svg>
 
@@ -241,22 +262,29 @@
       </div>
 
       <div class="panel" role="tabpanel" id="panel-upload" aria-labelledby="tab-upload">
-        <h2>Upload a file</h2>
-        <p class="hint">Choose a file or drop it here. A file with the same name is replaced.</p>
+        <h2>Upload files</h2>
+        <p class="hint">Choose one or more files, or drop them here. A file with the same name is replaced.</p>
         <form id="upload-form" action="/api/files" method="post" enctype="multipart/form-data">
           <div class="row">
             <label class="drop" id="drop">
               <svg class="i"><use href="#i-box"/></svg>
-              <span class="fname" id="fname">No file chosen</span>
-              <input type="file" name="file" id="file-input" required>
+              <span class="fname" id="fname">No files chosen</span>
+              <input type="file" name="file" id="file-input" multiple required>
             </label>
             <button class="btn btn-primary" type="submit" id="upload-btn">
-              <svg class="i"><use href="#i-upload"/></svg>Upload file
+              <svg class="i"><use href="#i-upload"/></svg><span id="upload-label">Upload</span>
             </button>
+          </div>
+          <div class="queue" id="queue" hidden>
+            <div class="queue-head">
+              <span class="num" id="queue-count"></span>
+              <button class="link-btn" type="button" id="queue-clear">Clear all</button>
+            </div>
+            <ul id="queue-list"></ul>
           </div>
         </form>
         <ol class="route" id="route" aria-label="Upload progress">
-          <li data-step="select"><span class="micro">Select</span><span class="desc">Choose a file from your device</span></li>
+          <li data-step="select"><span class="micro">Select</span><span class="desc">Choose files from your device</span></li>
           <li data-step="send"><span class="micro">Send</span><span class="desc">Transfer to the pod</span></li>
           <li data-step="store"><span class="micro">Store</span><span class="desc">Write to the data volume</span></li>
           <li data-step="list"><span class="micro">Listed</span><span class="desc">Ready in the manifest</span></li>
@@ -376,23 +404,108 @@
         });
       }
       stage(0);
+      // Selected files are kept here, so each one can be removed before
+      // upload and new picks are added to the list instead of replacing it.
+      var picked = [];
+      var busy = false;
+      var queue = document.getElementById('queue');
+      var queueList = document.getElementById('queue-list');
+      var queueCount = document.getElementById('queue-count');
+      var uploadBtn = document.getElementById('upload-btn');
+      var uploadLabel = document.getElementById('upload-label');
+      input.required = false; // the script checks for an empty list itself
+
+      function humanSize(b) {
+        var u = ['B', 'KB', 'MB', 'GB'], i = 0;
+        while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+        return (i ? b.toFixed(1) : b) + ' ' + u[i];
+      }
+      function render() {
+        var n = picked.length;
+        queueList.textContent = '';
+        picked.forEach(function (item, idx) {
+          var li = document.createElement('li');
+          li.dataset.state = item.state;
+          var name = document.createElement('span');
+          name.className = 'q-name'; name.textContent = item.file.name; name.title = item.file.name;
+          var size = document.createElement('span');
+          size.className = 'q-size num'; size.textContent = humanSize(item.file.size);
+          var st = document.createElement('span');
+          st.className = 'q-state';
+          st.textContent = { ready: 'Ready', sending: 'Uploading', done: 'Uploaded', failed: item.error || 'Failed' }[item.state];
+          var x = document.createElement('button');
+          x.type = 'button'; x.className = 'x-btn';
+          x.setAttribute('aria-label', 'Remove ' + item.file.name);
+          x.innerHTML = '<svg class="i"><use href="#i-x"/></svg>';
+          x.addEventListener('click', function () { picked.splice(idx, 1); render(); });
+          li.append(name, size, st, x);
+          queueList.appendChild(li);
+        });
+        queue.hidden = n === 0;
+        queue.classList.toggle('busy', busy);
+        queueCount.textContent = n + (n === 1 ? ' file' : ' files') + ' selected';
+        fname.textContent = n === 0 ? 'No files chosen' : 'Add more files';
+        drop.classList.toggle('has-file', n > 0);
+        uploadBtn.disabled = busy || n === 0;
+        uploadLabel.textContent = busy ? 'Uploading' : n > 1 ? 'Upload ' + n + ' files' : 'Upload';
+        if (!busy) stage(n ? 1 : 0);
+      }
+
       input.addEventListener('change', function () {
-        var f = input.files[0];
-        fname.textContent = f ? f.name : 'No file chosen';
-        drop.classList.toggle('has-file', !!f);
-        stage(f ? 1 : 0);
+        Array.prototype.forEach.call(input.files, function (f) {
+          // Same name would overwrite on the server anyway: keep the newest pick.
+          picked = picked.filter(function (p) { return p.file.name !== f.name; });
+          picked.push({ file: f, state: 'ready' });
+        });
+        input.value = ''; // lets the same file be picked again after removing it
+        render();
       });
+      document.getElementById('queue-clear').addEventListener('click', function () {
+        picked = []; render();
+      });
+      render();
       ['dragenter', 'dragover'].forEach(function (ev) {
         drop.addEventListener(ev, function () { drop.classList.add('over'); });
       });
       ['dragleave', 'drop'].forEach(function (ev) {
         drop.addEventListener(ev, function () { drop.classList.remove('over'); });
       });
-      document.getElementById('upload-form').addEventListener('submit', function () {
+
+      // The server takes one file per request, so files are sent one at a time.
+      document.getElementById('upload-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (busy || picked.length === 0) return;
+        busy = true;
+        notice.textContent = '';
+        picked.forEach(function (p) { if (p.state !== 'done') { p.state = 'ready'; p.error = ''; } });
         stage(2);
-        var btn = document.getElementById('upload-btn');
-        btn.disabled = true;
-        btn.lastChild.textContent = 'Uploading';
+        render();
+        var todo = picked.filter(function (p) { return p.state === 'ready'; });
+        (function next(i) {
+          if (i === todo.length) {
+            busy = false;
+            var failed = picked.filter(function (p) { return p.state === 'failed'; });
+            if (failed.length === 0) { stage(3); location.reload(); return; }
+            // Keep only the failures in the list so they can be retried or removed.
+            picked = failed;
+            render();
+            notice.textContent = failed.length + (failed.length === 1 ? ' file was' : ' files were') +
+              ' not uploaded. Remove or retry them, then reload to see the others in the manifest.';
+            return;
+          }
+          var item = todo[i];
+          item.state = 'sending'; render();
+          var body = new FormData();
+          body.append('file', item.file);
+          fetch('/api/files', { method: 'POST', body: body })
+            .then(function (res) {
+              if (res.ok) { item.state = 'done'; return; }
+              item.state = 'failed';
+              item.error = res.status === 400 ? 'Invalid name' : 'Error ' + res.status;
+            })
+            .catch(function () { item.state = 'failed'; item.error = 'No connection'; })
+            .then(function () { render(); next(i + 1); });
+        })(0);
       });
 
       // Filter
