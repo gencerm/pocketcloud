@@ -51,3 +51,11 @@ curl http://localhost:8000/healthz
 ```
 
 Uploading a file with the same name replaces the old one.
+
+## Authorship
+I wrote the backend myself: the FastAPI service in `app/main.py`
+(authentication, file storage, the API and the health check).
+
+For the frontend, I used Claude, an AI assistant by Anthropic. The web page in
+`app/templates/index.html` (layout, styling and the browser-side JavaScript)
+was built with its help, following my design brief.
