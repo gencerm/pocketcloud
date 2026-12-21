@@ -1,0 +1,15 @@
+# Let's Encrypt (production) via the ACME HTTP-01 challenge.
+# cert-manager temporarily adds /.well-known/acme-challenge/... to our existing Ingress.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-prod-account
+    solvers:
+      - http01:
+          ingress:
+            name: pocketcloud

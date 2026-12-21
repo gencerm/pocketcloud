@@ -1,0 +1,29 @@
+# Step 2: same Ingress, now with the Let's Encrypt certificate and HTTP -> HTTPS redirect
+apiVersion: networking.gke.io/v1beta1
+kind: FrontendConfig
+metadata:
+  name: pocketcloud-frontend
+  namespace: pocketcloud
+spec:
+  redirectToHttps:
+    enabled: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pocketcloud
+  namespace: pocketcloud
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+    kubernetes.io/ingress.global-static-ip-name: pocketcloud-ip
+    networking.gke.io/v1beta1.FrontendConfig: pocketcloud-frontend
+spec:
+  tls:
+    - hosts:
+        - pocketcloud.linkora.com.tr
+      secretName: pocketcloud-tls
+  defaultBackend:
+    service:
+      name: pocketcloud
+      port:
+        number: 80

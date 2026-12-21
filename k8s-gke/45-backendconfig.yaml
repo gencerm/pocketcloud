@@ -1,0 +1,12 @@
+# Google LB health check: our "/" needs a password (401), so check /healthz instead
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: pocketcloud-backendconfig
+  namespace: pocketcloud
+spec:
+  healthCheck:
+    type: HTTP
+    requestPath: /healthz
+    port: 8000
+  timeoutSec: 120

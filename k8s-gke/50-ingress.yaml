@@ -1,0 +1,16 @@
+# Step 1: HTTP only. TLS is added later in 80-ingress-tls.yaml,
+# after cert-manager has created the pocketcloud-tls secret.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pocketcloud
+  namespace: pocketcloud
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+    kubernetes.io/ingress.global-static-ip-name: pocketcloud-ip
+spec:
+  defaultBackend:
+    service:
+      name: pocketcloud
+      port:
+        number: 80

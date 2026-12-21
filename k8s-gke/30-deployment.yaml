@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pocketcloud
+  namespace: pocketcloud
+  labels:
+    app: pocketcloud
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pocketcloud
+  template:
+    metadata:
+      labels:
+        app: pocketcloud
+      annotations:
+        # Inject the Cloud Storage FUSE sidecar into the pod
+        gke-gcsfuse/volumes: "true"
+        # Smaller sidecar than the default (250m CPU / 256Mi / 5Gi) to keep Autopilot cost low
+        gke-gcsfuse/cpu-request: "50m"
+        gke-gcsfuse/memory-request: "256Mi"
+        gke-gcsfuse/ephemeral-storage-request: "1Gi"
+    spec:
+      serviceAccountName: pocketcloud
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: app
+          image: europe-west1-docker.pkg.dev/PROJECT_ID/pocketcloud/pocketcloud:v1
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: pocketcloud-config
+            - secretRef:
+                name: pocketcloud-auth
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+      volumes:
+        - name: data
+          csi:
+            driver: gcsfuse.csi.storage.gke.io
+            volumeAttributes:
+              bucketName: pocketcloud-PROJECT_ID
+              # uid/gid: files appear owned by our non-root user, so the app can write
+              mountOptions: "implicit-dirs,uid=10001,gid=10001"
+              # 0 = always ask Cloud Storage, so both replicas see new files immediately
+              metadataCacheTTLSeconds: "0"
